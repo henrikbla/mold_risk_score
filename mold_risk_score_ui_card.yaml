@@ -1,0 +1,147 @@
+type: custom:stack-in-card
+cards:
+  - type: heading
+    heading: Storage Mold Risk
+    heading_style: title
+    icon: mdi:mushroom
+  - type: horizontal-stack
+    cards:
+      - type: custom:modern-circular-gauge
+        entity: input_number.storage_mold_risk_score
+        name: Mold Risk
+        min: 0
+        max: 100
+        needle: false
+        show_state: true
+        show_unit: true
+        adaptive_icon_color: true
+        smooth_segments: false
+        grid_options:
+          columns: 6
+          rows: 4
+        segments:
+          - from: 0
+            color: "#4caf50"
+          - from: 40
+            color: "#ffc107"
+          - from: 70
+            color: "#ff9800"
+          - from: 85
+            color: "#f44336"
+      - type: vertical-stack
+        cards:
+          - type: tile
+            entity: sensor.temperature_humidity_xs_sensor_air_temperature
+            name: Temp
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.temperature_humidity_xs_sensor_humidity
+            name: Humidity
+            vertical: false
+            features_position: bottom
+  - type: custom:mold-risk-legend
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Mold Risk — Last 24h
+      show_states: true
+      colorize_states: true
+    graph_span: 24h
+    apex_config:
+      chart:
+        type: area
+        height: 120
+        toolbar:
+          show: false
+      stroke:
+        curve: smooth
+        width: 2
+      fill:
+        type: gradient
+        gradient:
+          shadeIntensity: 0.5
+          opacityFrom: 0.6
+          opacityTo: 0.1
+      yaxis:
+        min: 0
+        max: 100
+      annotations:
+        yaxis:
+          - "y": 0
+            y2: 40
+            fillColor: "#4caf50"
+            opacity: 0.15
+          - "y": 40
+            y2: 70
+            fillColor: "#ffc107"
+            opacity: 0.15
+          - "y": 70
+            y2: 85
+            fillColor: "#ff9800"
+            opacity: 0.15
+          - "y": 85
+            y2: 100
+            fillColor: "#f44336"
+            opacity: 0.15
+    series:
+      - entity: input_number.storage_mold_risk_score
+        name: Risk Score
+        color: "#4caf50"
+  - type: markdown
+    content: >-
+      <details>
+
+      <summary>ℹ️ How is the mold risk score calculated?</summary>
+
+
+      The score (0–100) is calculated from two things the sensor measures:
+      **temperature** and **relative humidity (RH)**.
+
+
+      **Step 1 — Humidity Score**
+
+      Below 60% RH, the humidity score is zero — conditions are too dry for mold
+      to thrive. Above 60%, the score climbs steadily. At 100% RH it contributes
+      a maximum of 120 points (before the final cap).
+
+
+      **Step 2 — Dew Point Score**
+
+      The dew point is the temperature at which moisture starts condensing on
+      surfaces — currently **{{
+      (states('sensor.temperature_humidity_xs_sensor_air_temperature') |
+      float(0) - (100 - states('sensor.temperature_humidity_xs_sensor_humidity')
+      | float(0)) / 5.0) | round(1) }}°C**. The closer the air temperature is to
+      this value, the more likely condensation is forming on walls, boxes, and
+      floors — which is where mold actually grows. The smaller the gap, the
+      higher the risk score.
+
+
+      **Step 3 — Combining the two**
+
+      The final score weights humidity (60%) more heavily than dew point
+      proximity (40%), since sustained high humidity is the primary driver of
+      mold. The result is capped at 100.
+
+
+      **Risk levels:**
+
+      🟢 **0–40** Low — conditions are generally safe
+
+      🟡 **40–70** Moderate — worth monitoring, consider ventilating
+
+      🟠 **70–85** High — act soon, open vents or use a dehumidifier
+
+      🔴 **85–100** Critical — mold growth likely within days to weeks
+
+
+      **Dew Point Formula**
+
+      Dew Point ≈ Temperature − ((100 − RH) / 5)
+
+      This is a simplified approximation that works well for humidity ranges of
+      50–90% RH. The more accurate Magnus formula typically differs by less than
+      1°C under normal conditions.
+
+      </details>

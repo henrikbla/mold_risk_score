@@ -1,0 +1,39 @@
+alias: "Storage: Update Mold Risk Score"
+description: >-
+  Calculates mold risk score (0-100) based on temperature and humidity in
+  storage and updates the input_number helper.
+triggers:
+  - entity_id: sensor.temperature_humidity_xs_sensor_air_temperature
+    trigger: state
+  - entity_id: sensor.temperature_humidity_xs_sensor_humidity
+    trigger: state
+  - event: start
+    trigger: homeassistant
+  - minutes: /15
+    trigger: time_pattern
+actions:
+  - target:
+      entity_id: input_number.storage_mold_risk_score
+    data:
+      value: >-
+        {% set t =
+        states('sensor.temperature_humidity_xs_sensor_air_temperature') |
+        float(0) %}
+
+        {% set rh = states('sensor.temperature_humidity_xs_sensor_humidity') |
+        float(0) %}
+
+        {% set dp = t - ((100 - rh) / 5.0) %}
+
+        {% set dp_margin = t - dp %}
+
+        {% set rh_score = [((rh - 60) * 3), 0] | max %}
+
+        {% set dp_score = [(20 - dp_margin) * 4, 0] | max %}
+
+        {% set score = [(rh_score * 0.6 + dp_score * 0.4), 100] | min | round(0)
+        %}
+
+        {{ score }}
+    action: input_number.set_value
+mode: single
